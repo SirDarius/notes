@@ -1,0 +1,60 @@
+size = 3                     # 3x3 farm
+
+# -----------------------------------------------------------------
+# Helper: move back to (target_x, target_y) using only move()
+# -----------------------------------------------------------------
+def go_home(target_x, target_y):
+    # Move in X first
+    while get_pos_x() != target_x:
+        move(East if get_pos_x() < target_x else West)
+    # Then in Y
+    while get_pos_y() != target_y:
+        move(South if get_pos_y() < target_y else North)  # South = down
+
+# -----------------------------------------------------------------
+# Main farming loop
+# -----------------------------------------------------------------
+while True:
+    found = False
+    start_x = get_pos_x()
+    start_y = get_pos_y()
+
+    # ------------------- SCAN GRID FOR HARVESTABLE BUSH -------------------
+    for y in range(size):
+        for x in range(size):
+            if can_harvest() and get_entity_type() == Entities.Bush:
+                found = True
+                break
+
+            if x < size - 1:
+                move(East)
+
+        if found:
+            break
+
+        if y < size - 1:
+            # Return to column 0
+            while get_pos_x() != 0:
+                move(West)
+            move(North)
+
+    # ------------------- HARVEST + REPLANT -------------------
+    if found:
+        harvest()  # Get berries
+
+        # ONLY TILL IF NOT ALREADY GROWING A CARROT
+        if get_entity_type() != Entities.Carrot:
+            if get_ground_type() != Grounds.Soil:
+                till()
+
+        # Plant carrot only if nothing is there
+        if get_entity_type() is None:
+            if num_items(Items.Carrot_Seed) == 0:
+                trade(Items.Carrot_Seed)
+            plant(Entities.Carrot)
+
+    # ------------------- RETURN TO START -------------------
+    go_home(start_x, start_y)
+
+    # Small delay so game registers changes
+    do_a_flip()
